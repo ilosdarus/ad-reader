@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快捷广告语播放器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Microsoft YaHei', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .controls {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .control-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-stop {
+      background: #e74c3c;
+      color: white;
+    }
+
+    .btn-stop:hover {
+      background: #c0392b;
+      transform: translateY(-2px);
+    }
+
+    .btn-random {
+      background: #3498db;
+      color: white;
+    }
+
+    .btn-random:hover {
+      background: #2980b9;
+      transform: translateY(-2px);
+    }
+
+    .btn-random.active {
+      background: #27ae60;
+      box-shadow: 0 0 15px rgba(39, 174, 96, 0.5);
+    }
+
+    .progress-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+
+    .current-text {
+      text-align: center;
+      margin-bottom: 15px;
+      font-size: 16px;
+      color: #333;
+      min-height: 24px;
+    }
+
+    .progress-bar-container {
+      background: #e0e0e0;
+      border-radius: 10px;
+      height: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      width: 0%;
+      transition: width 0.1s linear;
+      border-radius: 10px;
+    }
+
+    .time-display {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .audio-list {
+      display: grid;
+      gap: 15px;
+    }
+
+    .audio-item {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .audio-item:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .audio-item.active {
+      border: 2px solid #667eea;
+      box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .audio-id {
+      display: inline-block;
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 30px;
+      font-weight: bold;
+      margin-right: 15px;
+      font-size: 14px;
+    }
+
+    .audio-text {
+      display: inline-block;
+      font-size: 16px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .play-icon {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #667eea;
+      font-size: 24px;
+    }
+
+    .loading {
+      text-align: center;
+      color: white;
+      font-size: 18px;
+      padding: 40px;
+    }
+
+    .error {
+      text-align: center;
+      color: #e74c3c;
+      background: white;
+      border-radius: 15px;
+      padding: 40px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎵 快捷广告语播放器</h1>
+    
+    <div class="controls">
+      <div class="control-buttons">
+        <button class="btn btn-stop" id="stopBtn">
+          <span>⏹</span> 停止播放
+        </button>
+        <button class="btn btn-random" id="randomBtn">
+          <span>🔀</span> 随机循环: 关闭
+        </button>
+      </div>
+      
+      <div class="progress-section">
+        <div class="current-text" id="currentText">当前没有播放任何音频</div>
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
+      </div>
+    </div>
+    
+    <div class="audio-list" id="audioList">
+      <div class="loading">加载中...</div>
+    </div>
+  </div>
+
+  <script>
+    let audio = null;
+    let audioList = [];
+    let isRandomLoop = false;
+    let currentAudioId = null;
+
+    const audioListEl = document.getElementById('audioList');
+    const currentTextEl = document.getElementById('currentText');
+    const progressBarEl = document.getElementById('progressBar');
+    const timeDisplayEl = document.getElementById('timeDisplay');
+    const stopBtn = document.getElementById('stopBtn');
+    const randomBtn = document.getElementById('randomBtn');
+
+    function formatTime(seconds) {
+      if (isNaN(seconds)) return '0:00';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateActiveItem(id) {
+      const items = document.querySelectorAll('.audio-item');
+      items.forEach(item => {
+        if (parseInt(item.dataset.id) === id) {
+          item.classList.add('active');
+        } else {
+          item.classList.remove('active');
+        }
+      });
+    }
+
+    function playAudio(audioData) {
+      if (audio) {
+        audio.pause();
+        audio = null;
+      }
+
+      currentAudioId = audioData.id;
+      currentTextEl.textContent = `正在播放: ${audioData.text}`;
+      updateActiveItem(audioData.id);
+
+      audio = new Audio(audioData.url);
+      
+      audio.addEventListener('timeupdate', () => {
+        const progress = (audio.currentTime / audio.duration) * 100;
+        progressBarEl.style.width = `${progress}%`;
+        timeDisplayEl.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+      });
+
+      audio.addEventListener('ended', () => {
+        progressBarEl.style.width = '0%';
+        timeDisplayEl.textContent = '0:00 / 0:00';
+        
+        if (isRandomLoop) {
+          playRandomAudio();
+        } else {
+          currentTextEl.textContent = '当前没有播放任何音频';
+          updateActiveItem(null);
+          currentAudioId = null;
+        }
+      });
+
+      audio.addEventListener('error', () => {
+        currentTextEl.textContent = '音频加载失败';
+        progressBarEl.style.width = '0%';
+        updateActiveItem(null);
+        currentAudioId = null;
+      });
+
+      audio.play().catch(err => {
+        console.error('播放失败:', err);
+        currentTextEl.textContent = '播放失败，请检查音频文件';
+      });
+    }
+
+    function playRandomAudio() {
+      if (audioList.length === 0) return;
+      
+      let randomIndex;
+      do {
+        randomIndex = Math.floor(Math.random() * audioList.length);
+      } while (audioList.length > 1 && audioList[randomIndex].id === currentAudioId);
+      
+      playAudio(audioList[randomIndex]);
+    }
+
+    function stopAudio() {
+      if (audio) {
+        audio.pause();
+        audio = null;
+      }
+      currentAudioId = null;
+      currentTextEl.textContent = '当前没有播放任何音频';
+      progressBarEl.style.width = '0%';
+      timeDisplayEl.textContent = '0:00 / 0:00';
+      updateActiveItem(null);
+    }
+
+    function renderAudioList() {
+      audioListEl.innerHTML = '';
+      
+      audioList.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'audio-item';
+        div.dataset.id = item.id;
+        div.innerHTML = `
+          <span class="audio-id">${item.id}</span>
+          <span class="audio-text">${item.text}</span>
+          <span class="play-icon">▶</span>
+        `;
+        div.addEventListener('click', () => {
+          playAudio(item);
+        });
+        audioListEl.appendChild(div);
+      });
+    }
+
+    async function loadAudioList() {
+      try {
+        const response = await fetch('/api/audios');
+        if (!response.ok) {
+          throw new Error('获取音频列表失败');
+        }
+        audioList = await response.json();
+        renderAudioList();
+      } catch (error) {
+        console.error('加载失败:', error);
+        audioListEl.innerHTML = `<div class="error">加载音频列表失败: ${error.message}</div>`;
+      }
+    }
+
+    stopBtn.addEventListener('click', stopAudio);
+
+    randomBtn.addEventListener('click', () => {
+      isRandomLoop = !isRandomLoop;
+      if (isRandomLoop) {
+        randomBtn.classList.add('active');
+        randomBtn.innerHTML = '<span>🔀</span> 随机循环: 开启';
+        if (!currentAudioId && audioList.length > 0) {
+          playRandomAudio();
+        }
+      } else {
+        randomBtn.classList.remove('active');
+        randomBtn.innerHTML = '<span>🔀</span> 随机循环: 关闭';
+      }
+    });
+
+    loadAudioList();
+  </script>
+</body>
+</html>
